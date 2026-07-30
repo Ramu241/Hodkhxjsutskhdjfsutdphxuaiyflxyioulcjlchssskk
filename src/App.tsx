@@ -21,6 +21,7 @@ export default function App() {
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
   const [showKhatarnakLoader, setShowKhatarnakLoader] = useState<boolean>(false);
+  const [pendingGameSwitch, setPendingGameSwitch] = useState<boolean>(false);
 
   // Audio / Sound states
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -76,6 +77,17 @@ export default function App() {
     triggerToast('In-Memory Session History Cleared! 🗑️', 'info');
   };
 
+  // Handle View Switching with Mandatory Password Check for Game Mode
+  const handleSwitchView = (view: 'panel' | 'game') => {
+    soundFx.playClick();
+    if (view === 'game' && !isUnlocked) {
+      setPendingGameSwitch(true);
+      setShowPasswordModal(true);
+    } else {
+      setActiveView(view);
+    }
+  };
+
   // Handle Password Unlock Flow
   const handleUnlockRequest = () => {
     if (isUnlocked) {
@@ -83,6 +95,7 @@ export default function App() {
       setIsUnlocked(false);
       triggerToast('Prediction Panel Locked 🔒', 'info');
     } else {
+      setPendingGameSwitch(false);
       setShowPasswordModal(true);
     }
   };
@@ -96,6 +109,10 @@ export default function App() {
     setShowKhatarnakLoader(false);
     setIsUnlocked(true);
     triggerToast('RAMU BHAI VIP PREDICTION ACTIVATED! 🔥', 'success');
+    if (pendingGameSwitch) {
+      setActiveView('game');
+      setPendingGameSwitch(false);
+    }
   };
 
   // Trigger Win/Loss/Jackpot Sound & Celebration
@@ -287,7 +304,7 @@ export default function App() {
           onLockClick={handleUnlockRequest}
           isUnlocked={isUnlocked}
           activeView={activeView}
-          onSwitchView={setActiveView}
+          onSwitchView={handleSwitchView}
         />
 
         {/* View 1: Prediction Panel Mode */}
@@ -325,10 +342,7 @@ export default function App() {
             {/* Switch to Full Screen Gaming Page Button */}
             <div className="pt-2">
               <button
-                onClick={() => {
-                  soundFx.playClick();
-                  setActiveView('game');
-                }}
+                onClick={() => handleSwitchView('game')}
                 className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-purple-600 hover:opacity-95 border-2 border-emerald-400 text-white font-black py-3.5 px-4 rounded-2xl shadow-[0_0_25px_rgba(0,255,136,0.5)] text-sm flex items-center justify-center gap-2 active:scale-98 transition-all"
               >
                 <span>🎮 OPEN FULL SCREEN GAME PAGE</span>

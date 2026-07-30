@@ -74,14 +74,10 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({ onSuccess, onClose
             />
           </div>
 
-          {/* Quick Password Hint Badge */}
-          <div className="bg-purple-900/30 border border-purple-500/30 rounded-xl p-2.5 text-center text-[11px] text-purple-300 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" /> VIP Key:
-            </span>
-            <span className="font-mono font-bold text-amber-300 bg-purple-950/80 px-2 py-0.5 rounded border border-amber-400/30">
-              RAMU786
-            </span>
+          {/* Confidential VIP Key protection */}
+          <div className="bg-purple-950/40 border border-purple-500/30 rounded-xl p-2 text-center text-[11px] text-purple-300/80 flex items-center justify-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>VIP Encrypted Access Verification</span>
           </div>
 
           {error && (

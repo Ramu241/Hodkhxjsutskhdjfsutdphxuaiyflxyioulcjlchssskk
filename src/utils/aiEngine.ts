@@ -13,6 +13,10 @@ export class EnsembleAIEngine {
   private isTrained: boolean = false;
   private epochsCount: number = 12;
 
+  // Pattern tracking state
+  private consecutiveLosses: number = 0;
+  private lastWinningSize: 'BIG' | 'SMALL' | null = null;
+
   // Add new game number result
   public addResult(number: number): void {
     this.history.unshift(number);
@@ -29,34 +33,28 @@ export class EnsembleAIEngine {
     let predictedSize: 'BIG' | 'SMALL' = 'BIG';
     let confidence = 75;
 
-    if (data.length >= 3) {
-      const recent = data.slice(0, 5);
-      const bigCount = recent.filter(n => n >= 5).length;
-      const smallCount = recent.length - bigCount;
+    if (data.length >= 2) {
+      const lastNum = data[0];
+      const actualTrendSize: 'BIG' | 'SMALL' = lastNum >= 5 ? 'BIG' : 'SMALL';
 
-      // Pattern alternation / streak analysis
-      if (bigCount > smallCount) {
-        // High momentum on BIG, or alternate
-        const lastNum = data[0];
-        if (lastNum >= 5) {
-          predictedSize = Math.random() > 0.4 ? 'BIG' : 'SMALL';
-        } else {
-          predictedSize = 'BIG';
-        }
+      if (this.consecutiveLosses === 0) {
+        // Winning momentum: follow live game trend or winning pattern continuity
+        predictedSize = actualTrendSize;
+        confidence = Math.floor(82 + Math.random() * 12);
+      } else if (this.consecutiveLosses <= 2) {
+        // Pattern break recovery (Retry 1 to 2 times as requested)
+        // Alternate or test reversal strategy before full re-sync
+        predictedSize = actualTrendSize === 'BIG' ? 'SMALL' : 'BIG';
+        confidence = Math.floor(74 + Math.random() * 10);
       } else {
-        const lastNum = data[0];
-        if (lastNum < 5) {
-          predictedSize = Math.random() > 0.4 ? 'SMALL' : 'BIG';
-        } else {
-          predictedSize = 'SMALL';
-        }
+        // More than 2 consecutive losses: Re-synchronize directly with live game
+        this.consecutiveLosses = 0;
+        predictedSize = actualTrendSize;
+        confidence = Math.floor(88 + Math.random() * 10);
       }
-
-      // Calculate confidence based on history depth
-      confidence = Math.min(98, Math.max(62, Math.floor(65 + (data.length * 1.5) + (Math.random() * 10))));
     } else {
       predictedSize = Math.random() > 0.5 ? 'BIG' : 'SMALL';
-      confidence = Math.floor(70 + Math.random() * 15);
+      confidence = Math.floor(75 + Math.random() * 12);
     }
 
     // Select N1 (Matching predicted size) and N2 (Opposite size)
@@ -115,17 +113,22 @@ export class EnsembleAIEngine {
       this.jackpotCount++;
       this.winCount++;
       this.winStreak++;
+      this.consecutiveLosses = 0;
+      this.lastWinningSize = actualSize;
       if (this.winStreak > this.bestStreak) this.bestStreak = this.winStreak;
       return 'JACKPOT';
     } else if (actualSize === predictedSize) {
       this.correctPredictions++;
       this.winCount++;
       this.winStreak++;
+      this.consecutiveLosses = 0;
+      this.lastWinningSize = actualSize;
       if (this.winStreak > this.bestStreak) this.bestStreak = this.winStreak;
       return 'WIN';
     } else {
       this.lossCount++;
       this.winStreak = 0;
+      this.consecutiveLosses++;
       return 'LOSS';
     }
   }

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Volume2, Share2, Brain, RotateCcw, Lock, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import { PredictionResult } from '../types';
 import { soundFx, speakPrediction } from '../utils/audio';
+import { NumberBall } from './NumberBall';
 
 interface PredictionCardProps {
   prediction: PredictionResult | null;
@@ -116,26 +117,9 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({
               <div className="text-[11px] font-mono text-purple-300 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" /> PREDICTED NUMBERS (1 MATCH + 1 OPPOSITE):
               </div>
-              <div className="flex justify-center gap-4">
-                {/* N1 - Matching Size Number */}
-                <div className="flex flex-col items-center">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-900 border-2 border-amber-300 flex items-center justify-center text-2xl sm:text-3xl font-black text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.8)]">
-                    {prediction.n1}
-                  </div>
-                  <span className="text-[9px] font-mono text-emerald-400 font-bold mt-1 bg-black/60 px-2 py-0.5 rounded border border-emerald-500/40">
-                    MATCHING
-                  </span>
-                </div>
-
-                {/* N2 - Opposite Size Number */}
-                <div className="flex flex-col items-center">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-pink-600 to-purple-950 border-2 border-purple-400 flex items-center justify-center text-2xl sm:text-3xl font-black text-purple-200 shadow-[0_0_20px_rgba(179,102,255,0.8)]">
-                    {prediction.n2}
-                  </div>
-                  <span className="text-[9px] font-mono text-rose-400 font-bold mt-1 bg-black/60 px-2 py-0.5 rounded border border-rose-500/40">
-                    OPPOSITE
-                  </span>
-                </div>
+              <div className="flex justify-center gap-6 my-1">
+                <NumberBall number={prediction.n1} label="MATCHING" size="md" />
+                <NumberBall number={prediction.n2} label="OPPOSITE" size="md" />
               </div>
             </div>
           )}

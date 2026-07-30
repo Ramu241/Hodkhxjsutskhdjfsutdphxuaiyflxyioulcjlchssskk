@@ -94,10 +94,20 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({
           {/* AI Active Badge */}
           <div className="flex items-center justify-between text-xs font-mono">
             <span className="bg-emerald-950/80 border border-emerald-500 text-emerald-400 px-3 py-0.5 rounded-full font-bold flex items-center gap-1.5 shadow-[0_0_10px_#00ff88]">
-              <CheckCircle2 className="w-3.5 h-3.5" /> 🤖 NEURAL AI ACTIVE
+              <CheckCircle2 className="w-3.5 h-3.5" /> 🤖 20-PERIOD AI ACTIVE
             </span>
             <span className="text-purple-300">WinGo 1M Sync</span>
           </div>
+
+          {/* Detected Pattern Chip */}
+          {prediction?.patternDetected && (
+            <div className="flex justify-center">
+              <span className="bg-purple-900/90 border border-amber-400/80 text-amber-300 font-mono text-[11px] font-bold px-3 py-1 rounded-full shadow-[0_0_12px_rgba(251,191,36,0.3)] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                <span>PATTERN ANALYZED: <strong>{prediction.patternDetected}</strong></span>
+              </span>
+            </div>
+          )}
 
           {/* Main Size Result (BIG or SMALL) */}
           <div className="text-center py-2">

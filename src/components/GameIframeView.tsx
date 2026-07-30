@@ -12,6 +12,7 @@ interface GameIframeViewProps {
   currentPrediction: PredictionResult | null;
   currentPeriod: string;
   timerSeconds: number;
+  consecutiveLosses?: number;
 }
 
 export const GameIframeView: React.FC<GameIframeViewProps> = ({
@@ -20,6 +21,7 @@ export const GameIframeView: React.FC<GameIframeViewProps> = ({
   currentPrediction,
   currentPeriod,
   timerSeconds,
+  consecutiveLosses = 0,
 }) => {
   const gameUrl = 'https://bdgwinmy.cc//#/register?invitationCode=8261315097340';
   const [showFloatingPanel, setShowFloatingPanel] = useState<boolean>(true);
@@ -175,6 +177,19 @@ export const GameIframeView: React.FC<GameIframeViewProps> = ({
                   className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-emerald-400 rounded-full"
                   style={{ width: `${currentPrediction.confidence}%` }}
                 />
+              </div>
+            </div>
+
+            {/* Active Level Bet Recommendation Badge */}
+            <div className="mt-1.5 bg-purple-950/90 border border-amber-300/50 rounded-lg p-1.5 text-center text-[10px] font-mono shadow-sm">
+              <div className="text-amber-300 font-black">
+                {consecutiveLosses === 0 && '🟢 LEVEL 1 (Base Bet)'}
+                {consecutiveLosses === 1 && '🟡 LEVEL 2 (3x Recovery)'}
+                {consecutiveLosses === 2 && '🟠 LEVEL 3 (9x High Recovery)'}
+                {consecutiveLosses >= 3 && '🔥 LEVEL 4 (27x SUPER RECOVERY)'}
+              </div>
+              <div className="text-purple-200 text-[9px] mt-0.5">
+                Suggested Bet: <strong className="text-emerald-400">{consecutiveLosses === 0 ? '1x Base' : consecutiveLosses === 1 ? '3x Multiplier' : consecutiveLosses === 2 ? '9x Multiplier' : '27x Multiplier'}</strong>
               </div>
             </div>
 

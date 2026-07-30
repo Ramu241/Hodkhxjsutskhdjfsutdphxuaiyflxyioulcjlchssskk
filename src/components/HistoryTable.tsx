@@ -33,12 +33,13 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({ history, onClearHist
               <th className="py-2 px-1">PANEL PRED</th>
               <th className="py-2 px-1">GAME RESULT</th>
               <th className="py-2 px-1">STATUS</th>
+              <th className="py-2 px-1 text-right">PROFIT / WALLET</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-purple-900/40 font-mono">
             {history.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-8 text-purple-400/60 text-center font-mono">
+                <td colSpan={5} className="py-8 text-purple-400/60 text-center font-mono">
                   📭 Active Session History is empty. Period predictions will record here in real-time...
                 </td>
               </tr>
@@ -84,6 +85,22 @@ export const HistoryTable: React.FC<HistoryTableProps> = ({ history, onClearHist
                       <span className="bg-rose-500/20 text-rose-400 border border-rose-500 px-2 py-0.5 rounded-full font-bold text-[10px] inline-flex items-center gap-1">
                         <XCircle className="w-3 h-3" /> LOSS
                       </span>
+                    )}
+                  </td>
+
+                  {/* Profit & Wallet Balance */}
+                  <td className="py-2.5 px-1 text-right">
+                    {item.netProfit !== undefined ? (
+                      <div className="flex flex-col items-end">
+                        <span className={`font-black text-xs ${item.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {item.netProfit >= 0 ? `+₹${item.netProfit}` : `-₹${Math.abs(item.netProfit)}`}
+                        </span>
+                        <span className="text-[9px] text-amber-300/90 font-mono">
+                          Wallet: ₹{item.walletBalance}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-purple-400 text-[10px]">-</span>
                     )}
                   </td>
                 </tr>

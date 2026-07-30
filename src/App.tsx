@@ -9,6 +9,7 @@ import { GameIframeView } from './components/GameIframeView';
 import { PasswordModal } from './components/PasswordModal';
 import { KhatarnakLoader } from './components/KhatarnakLoader';
 import { AIStatsModal } from './components/AIStatsModal';
+import { LevelFundCalculator } from './components/LevelFundCalculator';
 import { WinGoResponse, WinGoItem, PredictionResult, SessionHistoryItem } from './types';
 import { aiEngine } from './utils/aiEngine';
 import { soundFx } from './utils/audio';
@@ -31,6 +32,16 @@ export default function App() {
 
   // Timer state
   const [timerSeconds, setTimerSeconds] = useState<number>(60);
+
+  // Live Automated ₹1000 Wallet State
+  const [walletBalance, setWalletBalance] = useState<number>(1000);
+  const [lastRoundProfit, setLastRoundProfit] = useState<number | undefined>(undefined);
+
+  const handleResetWallet = () => {
+    setWalletBalance(1000);
+    setLastRoundProfit(undefined);
+    triggerToast('Wallet balance reset to ₹1,000 💰', 'info');
+  };
 
   // Prediction and API Data
   const [currentPeriod, setCurrentPeriod] = useState<string>('');
@@ -175,6 +186,21 @@ export default function App() {
         prediction &&
         currentPeriod === latestIssueStr
       ) {
+        // Calculate bet amount based on consecutive losses before outcome is registered
+        const currentLossStreak = aiEngine.getConsecutiveLosses();
+        const levelMultipliers = [1, 3, 9, 27];
+        const mult = levelMultipliers[Math.min(3, Math.max(0, currentLossStreak))];
+
+        const sizeBet = 10 * mult;
+        const oppNumBet = 2 * mult; // Bet placed ONLY on opposite side number N2
+        const totalBetCost = sizeBet + oppNumBet;
+
+        let payout = 0;
+        if (actualSize === prediction.size) payout += sizeBet * 2;
+        if (latestNum === prediction.n2) payout += oppNumBet * 9;
+
+        const roundNetProfit = payout - totalBetCost;
+
         // Register outcome in AI engine
         const outcome = aiEngine.registerOutcome(
           prediction.size,
@@ -182,6 +208,14 @@ export default function App() {
           prediction.n2,
           latestNum
         );
+
+        // Update Wallet Balance & Last Round Profit
+        setLastRoundProfit(roundNetProfit);
+        let newWalletBal = 1000;
+        setWalletBalance((prev) => {
+          newWalletBal = Math.max(0, prev + roundNetProfit);
+          return newWalletBal;
+        });
 
         // Update stats
         setStats((prev) => {
@@ -214,6 +248,9 @@ export default function App() {
           actualSize,
           status: outcome,
           timestamp: new Date().toLocaleTimeString(),
+          betAmount: totalBetCost,
+          netProfit: roundNetProfit,
+          walletBalance: newWalletBal,
         };
 
         setSessionHistory((prev) => [newHistoryItem, ...prev.slice(0, 49)]);
@@ -333,6 +370,19 @@ export default function App() {
               onShare={handleSharePrediction}
             />
 
+            {/* 3-4 Level Fund & Recovery Calculator */}
+            {isUnlocked && (
+              <LevelFundCalculator
+                consecutiveLosses={aiEngine.getConsecutiveLosses()}
+                walletBalance={walletBalance}
+                lastRoundProfit={lastRoundProfit}
+                onResetWallet={handleResetWallet}
+                predictedSize={prediction?.size}
+                predictedN1={prediction?.n1}
+                predictedN2={prediction?.n2}
+              />
+            )}
+
             {/* In-Memory Session History Table */}
             <HistoryTable
               history={sessionHistory}
@@ -359,6 +409,7 @@ export default function App() {
         currentPrediction={prediction}
         currentPeriod={currentPeriod}
         timerSeconds={timerSeconds}
+        consecutiveLosses={aiEngine.getConsecutiveLosses()}
       />
 
       {/* Modals & Loaders */}

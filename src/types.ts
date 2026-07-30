@@ -23,6 +23,7 @@ export interface PredictionResult {
   recommendation: string;
   modelUsed: string;
   accuracy: number;
+  patternDetected?: string;
 }
 
 export interface SessionHistoryItem {
@@ -35,6 +36,9 @@ export interface SessionHistoryItem {
   actualSize: 'BIG' | 'SMALL';
   status: 'JACKPOT' | 'WIN' | 'LOSS';
   timestamp: string;
+  betAmount?: number;
+  netProfit?: number;
+  walletBalance?: number;
 }
 
 export interface AIStats {

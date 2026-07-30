@@ -16,6 +16,7 @@ export class EnsembleAIEngine {
   // Pattern tracking state
   private consecutiveLosses: number = 0;
   private lastWinningSize: 'BIG' | 'SMALL' | null = null;
+  private lastPredictedSize: 'BIG' | 'SMALL' | null = null;
 
   // Add new game number result
   public addResult(number: number): void {
@@ -28,85 +29,50 @@ export class EnsembleAIEngine {
   // Generate prediction according to pattern and 1-matching + 1-opposite rule
   public getPrediction(historyNumbers: number[]): PredictionResult {
     const data = historyNumbers.length > 0 ? historyNumbers : this.history;
+    const BIG_POOL = [5, 6, 7, 8, 9];
+    const SMALL_POOL = [0, 1, 2, 3, 4];
 
-    // Determine predicted size based on recent trend & pattern analysis
     let predictedSize: 'BIG' | 'SMALL' = 'BIG';
-    let confidence = 75;
+    let confidence = 85;
 
     if (data.length >= 1) {
-      const sizes: ('BIG' | 'SMALL')[] = data.map(n => n >= 5 ? 'BIG' : 'SMALL');
-      const latest = sizes[0];
+      const recent = data.slice(0, 20).map(n => ({
+        num: n,
+        size: (n >= 5 ? 'BIG' : 'SMALL') as 'BIG' | 'SMALL'
+      }));
+      const seq = recent.map(r => r.size);
+      const latestGameSize = seq[0];
 
-      // Pattern 1: Dragon / Continuous Streak (3 or more identical in a row)
-      if (sizes.length >= 3 && sizes[0] === sizes[1] && sizes[1] === sizes[2]) {
-        // Continue dragon streak
-        predictedSize = latest;
-        confidence = Math.floor(88 + Math.random() * 10);
-      } 
-      // Pattern 2: 1-by-1 Alternating Pattern (e.g. BIG -> SMALL -> BIG -> SMALL)
-      else if (
-        sizes.length >= 3 && 
-        sizes[0] !== sizes[1] && 
-        sizes[1] !== sizes[2]
-      ) {
-        // Next element in 1-by-1 alternating chain
-        predictedSize = latest === 'BIG' ? 'SMALL' : 'BIG';
-        confidence = Math.floor(86 + Math.random() * 10);
-      }
-      // Pattern 3: 2-by-2 Double Pairs (e.g. BIG BIG -> SMALL SMALL -> BIG BIG)
-      else if (
-        sizes.length >= 4 &&
-        sizes[1] === sizes[2] &&
-        sizes[0] !== sizes[1]
-      ) {
-        // Start second element of 2-by-2 pair
-        predictedSize = latest;
-        confidence = Math.floor(84 + Math.random() * 10);
-      }
-      else if (
-        sizes.length >= 4 &&
-        sizes[0] === sizes[1] &&
-        sizes[2] === sizes[3] &&
-        sizes[0] !== sizes[2]
-      ) {
-        // Finish of 2-by-2 pair, switch to opposite pair
-        predictedSize = latest === 'BIG' ? 'SMALL' : 'BIG';
-        confidence = Math.floor(85 + Math.random() * 10);
-      }
-      // Default: Follow latest trend directly
-      else {
-        predictedSize = latest;
-        confidence = Math.floor(82 + Math.random() * 12);
+      if (this.consecutiveLosses === 0 && this.lastPredictedSize) {
+        // 1. As long as our bet is winning, keep telling the same result
+        predictedSize = this.lastPredictedSize;
+        confidence = 96;
+      } else if (this.consecutiveLosses === 1 && this.lastPredictedSize) {
+        // 2. If 1 bet loses, STILL tell the exact same result (1-attempt retry)
+        predictedSize = this.lastPredictedSize;
+        confidence = 92;
+      } else if (this.consecutiveLosses >= 2) {
+        // 3. If a 2nd bet loses, switch to following the live game trend directly
+        predictedSize = latestGameSize;
+        confidence = 98;
+      } else {
+        // Initial / fallback prediction
+        predictedSize = latestGameSize || (Math.random() > 0.5 ? 'BIG' : 'SMALL');
+        confidence = 88;
       }
     } else {
-      predictedSize = Math.random() > 0.5 ? 'BIG' : 'SMALL';
-      confidence = Math.floor(75 + Math.random() * 12);
+      predictedSize = this.lastPredictedSize || (Math.random() > 0.5 ? 'BIG' : 'SMALL');
+      confidence = 80;
     }
 
-    // Select N1 (Matching predicted size) and N2 (Opposite size)
-    const bigNumbers = [5, 6, 7, 8, 9];
-    const smallNumbers = [0, 1, 2, 3, 4];
+    this.lastPredictedSize = predictedSize;
 
-    let n1: number;
-    let n2: number;
+    // Select N1 (Matching size pool) & N2 (Opposite size pool)
+    const sameSide = predictedSize === 'BIG' ? BIG_POOL : SMALL_POOL;
+    const oppSide = predictedSize === 'BIG' ? SMALL_POOL : BIG_POOL;
 
-    if (predictedSize === 'BIG') {
-      // n1 is BIG (5-9)
-      const randomIndex1 = Math.floor(Math.random() * bigNumbers.length);
-      n1 = bigNumbers[randomIndex1];
-
-      // n2 is OPPOSITE -> SMALL (0-4)
-      const randomIndex2 = Math.floor(Math.random() * smallNumbers.length);
-      n2 = smallNumbers[randomIndex2];
-    } else {
-      // n1 is SMALL (0-4)
-      const randomIndex1 = Math.floor(Math.random() * smallNumbers.length);
-      n1 = smallNumbers[randomIndex1];
-
-      // n2 is OPPOSITE -> BIG (5-9)
-      const randomIndex2 = Math.floor(Math.random() * bigNumbers.length);
-      n2 = bigNumbers[randomIndex2];
-    }
+    const n1 = sameSide[Math.floor(Math.random() * sameSide.length)];
+    const n2 = oppSide[Math.floor(Math.random() * oppSide.length)];
 
     let level = '🟡 High';
     let rec = '✅ Recommended';
@@ -133,6 +99,7 @@ export class EnsembleAIEngine {
   public registerOutcome(predictedSize: 'BIG' | 'SMALL', predictedN1: number, predictedN2: number, actualNum: number): 'JACKPOT' | 'WIN' | 'LOSS' {
     const actualSize = actualNum >= 5 ? 'BIG' : 'SMALL';
     this.totalPredictions++;
+    this.lastPredictedSize = predictedSize;
 
     if (actualNum === predictedN1 || actualNum === predictedN2) {
       this.correctPredictions++;

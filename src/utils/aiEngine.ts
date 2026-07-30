@@ -33,24 +33,50 @@ export class EnsembleAIEngine {
     let predictedSize: 'BIG' | 'SMALL' = 'BIG';
     let confidence = 75;
 
-    if (data.length >= 2) {
-      const lastNum = data[0];
-      const actualTrendSize: 'BIG' | 'SMALL' = lastNum >= 5 ? 'BIG' : 'SMALL';
+    if (data.length >= 1) {
+      const sizes: ('BIG' | 'SMALL')[] = data.map(n => n >= 5 ? 'BIG' : 'SMALL');
+      const latest = sizes[0];
 
-      if (this.consecutiveLosses === 0) {
-        // Winning momentum: follow live game trend or winning pattern continuity
-        predictedSize = actualTrendSize;
-        confidence = Math.floor(82 + Math.random() * 12);
-      } else if (this.consecutiveLosses <= 2) {
-        // Pattern break recovery (Retry 1 to 2 times as requested)
-        // Alternate or test reversal strategy before full re-sync
-        predictedSize = actualTrendSize === 'BIG' ? 'SMALL' : 'BIG';
-        confidence = Math.floor(74 + Math.random() * 10);
-      } else {
-        // More than 2 consecutive losses: Re-synchronize directly with live game
-        this.consecutiveLosses = 0;
-        predictedSize = actualTrendSize;
+      // Pattern 1: Dragon / Continuous Streak (3 or more identical in a row)
+      if (sizes.length >= 3 && sizes[0] === sizes[1] && sizes[1] === sizes[2]) {
+        // Continue dragon streak
+        predictedSize = latest;
         confidence = Math.floor(88 + Math.random() * 10);
+      } 
+      // Pattern 2: 1-by-1 Alternating Pattern (e.g. BIG -> SMALL -> BIG -> SMALL)
+      else if (
+        sizes.length >= 3 && 
+        sizes[0] !== sizes[1] && 
+        sizes[1] !== sizes[2]
+      ) {
+        // Next element in 1-by-1 alternating chain
+        predictedSize = latest === 'BIG' ? 'SMALL' : 'BIG';
+        confidence = Math.floor(86 + Math.random() * 10);
+      }
+      // Pattern 3: 2-by-2 Double Pairs (e.g. BIG BIG -> SMALL SMALL -> BIG BIG)
+      else if (
+        sizes.length >= 4 &&
+        sizes[1] === sizes[2] &&
+        sizes[0] !== sizes[1]
+      ) {
+        // Start second element of 2-by-2 pair
+        predictedSize = latest;
+        confidence = Math.floor(84 + Math.random() * 10);
+      }
+      else if (
+        sizes.length >= 4 &&
+        sizes[0] === sizes[1] &&
+        sizes[2] === sizes[3] &&
+        sizes[0] !== sizes[2]
+      ) {
+        // Finish of 2-by-2 pair, switch to opposite pair
+        predictedSize = latest === 'BIG' ? 'SMALL' : 'BIG';
+        confidence = Math.floor(85 + Math.random() * 10);
+      }
+      // Default: Follow latest trend directly
+      else {
+        predictedSize = latest;
+        confidence = Math.floor(82 + Math.random() * 12);
       }
     } else {
       predictedSize = Math.random() > 0.5 ? 'BIG' : 'SMALL';
